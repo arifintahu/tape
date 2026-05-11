@@ -1,0 +1,40 @@
+[project]
+name = "tape-sdk"
+version = "0.1.0"
+description = "Tape buyer SDK — pay-per-decision streams of trader actions on Arc."
+authors = [{ name = "Tape Labs" }]
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["hyperliquid", "trading", "rl", "agents", "arc", "usdc"]
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "web3>=6.20",
+    "eth-account>=0.13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.6"]
+
+[project.scripts]
+tape = "tape.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/your-org/tape"
+Documentation = "https://github.com/your-org/tape/tree/main/packages/sdk"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tape"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]

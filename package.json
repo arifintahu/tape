@@ -1,0 +1,37 @@
+{
+  "name": "tape",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tape — a marketplace where AI agents pay traders for their decisions, settled on Arc.",
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "setup": "pnpm install && pnpm run setup:py",
+    "setup:py": "node scripts/setup-py.mjs",
+    "dev:web": "pnpm --filter @tape/web dev",
+    "dev:listener": "node scripts/dev-listener.mjs",
+    "rl-demo": "node scripts/rl-demo.mjs",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "pnpm run test:contracts && pnpm run test:listener && pnpm run test:sdk && pnpm run test:demo",
+    "test:contracts": "cd packages/contracts && node ../../scripts/run-forge.mjs test -vv",
+    "test:listener": "cd services/listener && node ../../scripts/run-pytest.mjs tests/",
+    "test:sdk": "cd packages/sdk && node ../../scripts/run-pytest.mjs tests/ --rootdir .",
+    "test:demo": "cd services/demo && node ../../scripts/run-pytest.mjs tests/ --rootdir .",
+    "test:integration": "cd services/listener && node ../../scripts/run-pytest.mjs ../../tests/integration -v",
+    "test:all": "pnpm run test && pnpm run test:integration",
+    "infra:up": "docker compose up -d postgres anvil",
+    "infra:down": "docker compose down",
+    "infra:wipe": "docker compose down -v",
+    "infra:logs": "docker compose logs -f",
+    "infra:full": "docker compose up -d",
+    "clean": "turbo run clean && rimraf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.1.3",
+    "rimraf": "^6.0.1"
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  }
+}

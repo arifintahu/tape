@@ -1,0 +1,50 @@
+# Per-service .dockerignore — applied when this Dockerfile builds with the
+# repo root as context. Keep the wheel build context tiny so layer hashes
+# stay stable across unrelated edits.
+
+# repo-wide noise
+.git/
+.github/
+.vscode/
+.idea/
+node_modules/
+.next/
+.turbo/
+dist/
+build/
+
+# python clutter
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/venv/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/*.egg-info/
+
+# foundry
+packages/contracts/cache/
+packages/contracts/out/
+packages/contracts/lib/
+packages/contracts/broadcast/
+
+# everything that isn't this service
+apps/
+packages/
+plan/
+services/demo/
+README.md
+CLAUDE.md
+CONTRIBUTING.md
+docker-compose*.yml
+
+# data / artifacts
+**/data/*.db
+**/data/*.sqlite
+**/artifacts/
+
+# env files
+.env
+.env.*
+!.env.example

@@ -1,0 +1,123 @@
+# Tape — full-stack local infra.
+#
+#   docker compose up -d                  # postgres + anvil + listener + web
+#   docker compose up -d postgres anvil   # just the infra (run apps locally)
+#   docker compose logs -f listener       # tail one service
+#   docker compose down -v                # stop and wipe volumes
+#
+# Defaults are demo-mode: the listener seeds SQLite-equivalent data into
+# Postgres on first boot and runs without any chain calls. Flip DEMO_MODE
+# to "false" once contracts are deployed.
+
+name: tape
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tape
+      POSTGRES_PASSWORD: tape
+      POSTGRES_DB: tape
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tape -d tape"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Local Arc-equivalent chain. Pre-funded accounts, deterministic mnemonic so
+  # the deploy + buyer keys stay stable across `compose down` cycles.
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    restart: unless-stopped
+    # foundry image's entrypoint is a wrapper; quote the args so they reach anvil.
+    entrypoint: ["anvil"]
+    command:
+      - --host
+      - 0.0.0.0
+      - --chain-id
+      - "31337"
+      - --accounts
+      - "10"
+      - --balance
+      - "10000"
+      - --mnemonic
+      - "test test test test test test test test test test test junk"
+      - --block-time
+      - "2"
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  listener:
+    build:
+      context: .
+      dockerfile: services/listener/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tape:tape@postgres:5432/tape
+      DEMO_MODE: "true"
+      ARC_RPC_URL: http://anvil:8545
+      ARC_CHAIN_ID: "31337"
+      LISTENER_HOST: 0.0.0.0
+      LISTENER_PORT: "8000"
+      # Pre-deploy phase: addresses empty so the chain client stays inert.
+      # After `forge script Deploy`, copy the addresses from
+      # packages/contracts/deployments/31337.json into a `.env` file at the
+      # repo root and `docker compose up -d --force-recreate listener`.
+      TRADER_REGISTRY_ADDRESS: ${TRADER_REGISTRY_ADDRESS:-}
+      PAYMENT_ROUTER_ADDRESS: ${PAYMENT_ROUTER_ADDRESS:-}
+      DECISION_POINTER_ADDRESS: ${DECISION_POINTER_ADDRESS:-}
+      ACCESS_GATE_ADDRESS: ${ACCESS_GATE_ADDRESS:-}
+      USDC_ADDRESS: ${USDC_ADDRESS:-}
+      LISTENER_HASH_PINNER_KEY: ${LISTENER_HASH_PINNER_KEY:-}
+      HL_WHITELIST: ${HL_WHITELIST:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      anvil:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Browser-side URLs reach the host's published ports, not the docker
+      # network names — that's what the user's wallet + dev tools see.
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_ARC_RPC_URL: http://localhost:8545
+      NEXT_PUBLIC_ARC_CHAIN_ID: "31337"
+      NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID:-tape-hackathon}
+      NEXT_PUBLIC_TRADER_REGISTRY_ADDRESS: ${NEXT_PUBLIC_TRADER_REGISTRY_ADDRESS:-}
+      NEXT_PUBLIC_PAYMENT_ROUTER_ADDRESS: ${NEXT_PUBLIC_PAYMENT_ROUTER_ADDRESS:-}
+      NEXT_PUBLIC_DECISION_POINTER_ADDRESS: ${NEXT_PUBLIC_DECISION_POINTER_ADDRESS:-}
+      NEXT_PUBLIC_ACCESS_GATE_ADDRESS: ${NEXT_PUBLIC_ACCESS_GATE_ADDRESS:-}
+      NEXT_PUBLIC_USDC_ADDRESS: ${NEXT_PUBLIC_USDC_ADDRESS:-}
+    depends_on:
+      listener:
+        condition: service_started
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres-data:
+    driver: local

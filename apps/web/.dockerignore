@@ -1,0 +1,35 @@
+# Build context excludes — keeps the docker layer cache tight.
+.git/
+.github/
+.vscode/
+.idea/
+
+# build outputs (always rebuilt inside the container)
+**/node_modules/
+**/.next/
+**/.turbo/
+**/dist/
+**/out/
+**/build/
+
+# python clutter that the web build doesn't need
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/.pytest_cache/
+
+# foundry
+packages/contracts/cache/
+packages/contracts/out/
+packages/contracts/lib/
+packages/contracts/broadcast/
+
+# scratch
+**/data/*.db
+**/data/*.sqlite
+**/artifacts/
+
+# env / secrets
+.env
+.env.*
+!.env.example

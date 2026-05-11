@@ -1,0 +1,120 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Cancel duplicate jobs on a branch when a new push lands.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: contracts (foundry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/contracts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Install dependencies
+        run: forge install foundry-rs/forge-std@v1.9.4 OpenZeppelin/openzeppelin-contracts@v5.0.2
+      - name: Build
+        run: forge build --sizes
+      - name: Test (incl. fuzz 256 runs)
+        run: forge test -vv
+
+  listener:
+    name: listener + sdk + demo (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install Python deps (listener + sdk + demo, editable)
+        run: |
+          pip install -e "services/listener[dev]"
+          pip install numpy matplotlib -e packages/sdk -e services/demo
+      - name: Listener tests (37)
+        run: cd services/listener && pytest tests/
+      - name: SDK tests (10)
+        run: cd packages/sdk && pytest tests/ --rootdir .
+      - name: RL demo tests (13)
+        run: cd services/demo && pytest tests/ --rootdir .
+
+  web:
+    name: web (next.js typecheck + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile=false
+      - name: Typecheck
+        run: pnpm --filter @tape/web exec tsc --noEmit
+      - name: Lint
+        run: pnpm --filter @tape/web exec next lint
+      - name: Build (standalone output)
+        run: pnpm --filter @tape/web build
+
+  integration:
+    name: integration (postgres + anvil + e2e)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tape
+          POSTGRES_PASSWORD: tape
+          POSTGRES_DB: tape
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tape -d tape"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Install Python deps
+        run: pip install -e "services/listener[dev]"
+      - name: Install Solidity deps
+        working-directory: packages/contracts
+        run: forge install foundry-rs/forge-std@v1.9.4 OpenZeppelin/openzeppelin-contracts@v5.0.2
+      - name: Start anvil in background
+        run: |
+          anvil --host 0.0.0.0 --chain-id 31337 \
+            --mnemonic "test test test test test test test test test test test junk" \
+            --block-time 2 \
+            > /tmp/anvil.log 2>&1 &
+          for i in {1..30}; do
+            cast block-number --rpc-url http://localhost:8545 >/dev/null 2>&1 && break
+            sleep 0.5
+          done
+      - name: Run integration tests
+        run: pytest tests/integration -v
+        env:
+          DATABASE_URL: postgresql+asyncpg://tape:tape@localhost:5432/tape

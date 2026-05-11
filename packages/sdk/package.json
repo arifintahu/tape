@@ -1,0 +1,10 @@
+{
+  "name": "@tape/sdk-py",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "pytest",
+    "build": "python -m build",
+    "lint": "ruff check tape"
+  }
+}

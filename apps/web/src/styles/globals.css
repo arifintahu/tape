@@ -1,0 +1,242 @@
+/* tape — base tokens & resets. Mirror of plan/design/project/styles.css. */
+
+:root {
+  --bg: #f1ecdf;
+  --surface: #f8f4e8;
+  --surface-2: #ece5d2;
+  --ink: #14110c;
+  --ink-2: #4a4136;
+  --ink-3: #847a68;
+  --line: rgba(20, 17, 12, 0.10);
+  --line-2: rgba(20, 17, 12, 0.06);
+  --accent: #7a4a2a;
+  --accent-2: #b8794a;
+  --positive: #3f5d4d;
+  --negative: #8b3a2a;
+  --warn: #8e6a1f;
+}
+
+[data-theme='dark'] {
+  --bg: #100d08;
+  --surface: #181410;
+  --surface-2: #221c16;
+  --ink: #f1ecdf;
+  --ink-2: #a89f8c;
+  --ink-3: #6b6253;
+  --line: rgba(241, 236, 223, 0.10);
+  --line-2: rgba(241, 236, 223, 0.05);
+  --accent: #d38a55;
+  --accent-2: #b8794a;
+  --positive: #6fa189;
+  --negative: #c97a5c;
+  --warn: #d9a857;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'ss01', 'cv01';
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-feature-settings: 'zero', 'ss01';
+}
+
+.serif {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.up {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dim {
+  color: var(--ink-3);
+}
+.muted {
+  color: var(--ink-2);
+}
+.hairline {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@keyframes tape-pulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.55; }
+}
+
+.live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--positive);
+  animation: tape-pulse 1.6s ease-in-out infinite;
+}
+
+.wordmark {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+}
+
+.wordmark-dot {
+  color: var(--accent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+/* shared utility for the data-dense rows */
+.row-grid {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+
+/* horizontal scroll without scrollbar (mobile filter pills) */
+.scroll-x {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* ─── responsive layout primitives ────────────────────────────────
+ * Two breakpoints. `md` ≈ tablet/desktop, `lg` ≈ wide desktop.
+ * The marketplace + dashboard collapse to a single mobile column under
+ * `md`, expand into multi-column desktop layouts above. */
+
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding: 0 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .container {
+    padding: 0 48px;
+  }
+}
+
+/* one-shot show/hide per breakpoint */
+.only-mobile {
+  display: block;
+}
+.only-desktop {
+  display: none;
+}
+@media (min-width: 768px) {
+  .only-mobile {
+    display: none;
+  }
+  .only-desktop {
+    display: block;
+  }
+}
+
+/* a 1-column → 2-column grid that flips at md */
+.split-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+@media (min-width: 1024px) {
+  .split-2 {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+  }
+}
+
+/* a 1-column → 2-column → 3-column flow */
+.split-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+@media (min-width: 768px) {
+  .split-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1280px) {
+  .split-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+/* page top bar (consistent across dashboard/marketplace/profile) */
+.page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+}
+
+/* tap rows on mobile, table rows on desktop — same component, different breakpoints */
+.list-row {
+  padding: 14px 20px;
+}
+@media (min-width: 768px) {
+  .list-row {
+    padding: 16px 0;
+  }
+}
